@@ -1,0 +1,410 @@
+{
+	"info": {
+		"_postman_id": "190ad4eb-997c-4219-9317-26035c6eae54",
+		"name": "Juice Shop",
+		"description": "API tests for OWASP Juice Shop 20.4.0 (local): register, login, basket. Folder 'Known bugs' holds regression tests for reported bugs; they stay red until the bug is fixed.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "23693771"
+	},
+	"item": [
+		{
+			"name": "Auth",
+			"item": [
+				{
+					"name": "Register",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"pm.environment.set(\"email\", \"vi\" + Date.now() + \"@test.com\");"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const response = pm.response.json();",
+									"",
+									"pm.test(\"Status is 201\", () => {",
+									"    pm.expect(pm.response.code).to.equal(201);",
+									"});",
+									"",
+									"pm.test(\"Creates the account with the submitted email\", () => {",
+									"    pm.expect(response.data.email).to.equal(pm.environment.get(\"email\"));",
+									"});",
+									"",
+									"pm.test(\"Does not return the password\", () => {",
+									"    pm.expect(response.data).to.not.have.property(\"password\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"email\":\"{{email}}\",\"password\":\"{{password}}\",\"passwordRepeat\":\"{{password}}\",\"securityQuestion\":{\"id\":3},\"securityAnswer\":\"test\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/Users",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"Users"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const response = pm.response.json();",
+									"",
+									"pm.environment.set(\"token\", response.authentication.token);",
+									"pm.environment.set(\"bid\", response.authentication.bid);",
+									"",
+									"pm.test(\"Status is 200\", () => {",
+									"    pm.expect(pm.response.code).to.equal(200);",
+									"});",
+									"",
+									"pm.test(\"Returns a non-empty token\", () => {",
+									"    pm.expect(response.authentication.token).to.be.a(\"string\").and.not.be.empty;",
+									"});",
+									"",
+									"pm.test(\"Returns the email used to log in\", () => {",
+									"    pm.expect(response.authentication.umail).to.equal(pm.environment.get(\"email\"));",
+									"});",
+									"",
+									"pm.test(\"Returns a numeric basket id\", () => {",
+									"    pm.expect(response.authentication.bid).to.be.a(\"number\");",
+									"});",
+									"",
+									"pm.test(\"Response time is below 2000 ms\", () => {",
+									"    pm.expect(pm.response.responseTime).to.be.below(2000);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"email\":\"{{email}}\",\"password\":\"{{password}}\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/rest/user/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"rest",
+								"user",
+								"login"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Login - wrong password",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const response = pm.response.text();",
+									"",
+									"pm.test(\"Status is 401\", () => {",
+									"    pm.expect(pm.response.code).to.equal(401);",
+									"});",
+									"",
+									"pm.test(\"Does not return a token\", () => {",
+									"    pm.expect(response).to.not.include(\"token\");",
+									"});",
+									"",
+									"pm.test(\"Returns the generic error message\", () => {",
+									"    pm.expect(response).to.include(\"Invalid email or password\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"email\":\"{{email}}\",\"password\":\"wrongpass\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/rest/user/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"rest",
+								"user",
+								"login"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Basket",
+			"item": [
+				{
+					"name": "Get basket",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const response = pm.response.json();",
+									"",
+									"pm.test(\"Status is 200\", () => {",
+									"    pm.expect(pm.response.code).to.equal(200);",
+									"});",
+									"",
+									"pm.test(\"Returns the basket of the logged-in user\", () => {",
+									"    pm.expect(response.data.id).to.equal(pm.environment.get(\"bid\"));",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/rest/basket/{{bid}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"rest",
+								"basket",
+								"{{bid}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get basket - no token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const response = pm.response.text();",
+									"",
+									"pm.test(\"Status is 401\", () => {",
+									"    pm.expect(pm.response.code).to.equal(401);",
+									"});",
+									"",
+									"pm.test(\"Does not return basket data without token\", () => {",
+									"    pm.expect(response).to.not.include(\"Products\");",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/rest/basket/{{bid}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"rest",
+								"basket",
+								"{{bid}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Add item",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const response = pm.response.json();",
+									"",
+									"pm.test(\"Status is 200\", () => {",
+									"    pm.expect(pm.response.code).to.equal(200);",
+									"});",
+									"",
+									"pm.test(\"Adds the correct product\", () => {",
+									"    pm.expect(response.data.ProductId).to.equal(1);",
+									"});",
+									"",
+									"pm.test(\"Adds the item to the logged-in user's basket\", () => {",
+									"    pm.expect(response.data.BasketId).to.equal(pm.environment.get(\"bid\"));",
+									"});",
+									"",
+									"pm.test(\"Quantity matches the requested quantity\", () => {",
+									"    pm.expect(response.data.quantity).to.equal(1);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"ProductId\":1,\"BasketId\":{{bid}},\"quantity\":1}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/BasketItems",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"BasketItems"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Known bugs",
+			"item": [
+				{
+					"name": "Register - mismatched passwords",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"pm.environment.set(\"email\", \"vi\" + Date.now() + \"@test.com\");"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Rejects mismatched passwords with status 400\", () => {",
+									"    pm.expect(pm.response.code).to.equal(400);",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"email\":\"{{email}}\",\"password\":\"{{password}}\",\"passwordRepeat\":\"wrongpassword\",\"securityQuestion\":{\"id\":3},\"securityAnswer\":\"test\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/Users",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"Users"
+							]
+						},
+						"description": "Known bug: #1 https://github.com/khanhvi294/juice-shop-qa-project/issues/1. Expected to fail until the bug is fixed."
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}

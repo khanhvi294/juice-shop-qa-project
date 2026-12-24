@@ -1,0 +1,25 @@
+{
+  "name": "juice-shop-qa-project",
+  "version": "1.0.0",
+  "description": "Hands-on QA practice project: manual, API and database testing of OWASP Juice Shop 20.4.0, an intentionally vulnerable web shop, running locally.",
+  "main": "index.js",
+  "scripts": {
+    "test": "newman run postman/juice-shop.postman_collection.json -e postman/juice-shop-local.postman_environment.json -r cli,htmlextra --reporter-htmlextra-export reports/newman-report.html"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/khanhvi294/juice-shop-qa-project.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/khanhvi294/juice-shop-qa-project/issues"
+  },
+  "homepage": "https://github.com/khanhvi294/juice-shop-qa-project#readme",
+  "devDependencies": {
+    "newman": "^6.2.3",
+    "newman-reporter-htmlextra": "^1.23.1"
+  }
+}
